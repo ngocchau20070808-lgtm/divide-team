@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SOA Esports - Team Builder Pro</title>
+    <style>
+        /* CSS GIAO DIỆN DARK MODE ESPORTS */
+        :root {
+            --bg-color: #0b0c10; --surface-color: #1f2833; --text-main: #c5c6c7;
+            --text-light: #ffffff; --orange-team: #ff652f; --black-team: #747474;
+            --border-color: #2a3644; --hover-color: #2c3e50; --success: #45a29e; --error: #d9534f;
+        }
+        body { background-color: var(--bg-color); color: var(--text-main); font-family: 'Segoe UI', sans-serif; margin: 0; padding: 20px; line-height: 1.6; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 { color: var(--text-light); text-align: center; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 30px; text-shadow: 0 0 10px rgba(255, 255, 255, 0.1); }
+        .input-panel { background-color: var(--surface-color); padding: 25px; border-radius: 12px; box-shadow: 0 8px 16px rgba(0,0,0,0.4); margin-bottom: 30px; }
+        textarea { width: 100%; height: 120px; background-color: #0b0c10; color: #66fcf1; border: 1px solid var(--border-color); border-radius: 8px; padding: 15px; font-family: 'Courier New', monospace; font-size: 15px; resize: vertical; box-sizing: border-box; margin-bottom: 15px; }
+        textarea:focus { outline: none; border-color: var(--success); box-shadow: 0 0 8px rgba(69, 162, 158, 0.4); }
+        .btn-group { display: flex; gap: 15px; }
+        button { padding: 12px 24px; font-size: 16px; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; transition: all 0.3s ease; text-transform: uppercase; }
+        .btn-primary { background-color: var(--orange-team); color: white; flex-grow: 1; box-shadow: 0 4px 15px rgba(255, 101, 47, 0.4); }
+        .btn-primary:hover { background-color: #e55a29; transform: translateY(-2px); }
+        .btn-secondary { background-color: transparent; color: var(--text-light); border: 1px solid var(--border-color); }
+        .btn-secondary:hover { background-color: var(--hover-color); }
+        .dashboard { display: none; background: linear-gradient(135deg, var(--surface-color), #151b22); padding: 20px; border-radius: 12px; margin-bottom: 30px; border-left: 5px solid var(--success); text-align: center; box-shadow: 0 8px 16px rgba(0,0,0,0.4); }
+        .dashboard.active { display: block; }
+        .dash-stats { display: flex; justify-content: space-around; align-items: center; margin-top: 10px; }
+        .stat-box { font-size: 24px; font-weight: bold; }
+        .stat-orange { color: var(--orange-team); }
+        .stat-black { color: var(--text-light); text-shadow: 0 0 5px #fff; }
+        .stat-msg { font-size: 18px; color: var(--success); margin-top: 10px;}
+        .results-panel { display: flex; flex-direction: column; gap: 30px; }
+        .table-container { overflow-x: auto; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; background-color: var(--surface-color); min-width: 900px; }
+        th, td { border: 1px solid var(--border-color); padding: 8px 6px; text-align: center; }
+        th { background-color: #0b0c10; color: var(--text-light); }
+        tbody tr:nth-child(even) { background-color: rgba(255,255,255,0.02); }
+        tbody tr:hover { background-color: rgba(255,255,255,0.05); }
+        .col-name { text-align: left; padding-left: 15px; font-weight: bold; width: 160px; color: var(--text-light);}
+        .col-stat { font-weight: bold; font-size: 15px; color: var(--success); background-color: rgba(69, 162, 158, 0.1);}
+        .col-day { font-size: 11px; color: #555; width: 25px; }
+        .header-orange { background: linear-gradient(90deg, #4a1e0d, var(--surface-color)); color: var(--orange-team); text-align: left; padding-left: 15px; font-size: 18px; }
+        .header-black { background: linear-gradient(90deg, #1a1a1a, var(--surface-color)); color: #ffffff; text-align: left; padding-left: 15px; font-size: 18px; }
+        .total-row { background-color: #0b0c10; font-weight: bold; color: var(--text-light); }
+        .total-row td { padding: 12px 6px; border-top: 2px solid var(--border-color);}
+        .toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 1000; }
+        .toast { background-color: var(--error); color: white; padding: 15px 25px; border-radius: 8px; margin-top: 10px; opacity: 0; transform: translateX(100%); transition: all 0.4s ease; box-shadow: 0 4px 12px rgba(0,0,0,0.3); font-weight: bold; }
+        .toast.show { opacity: 1; transform: translateX(0); }
+        .toast.success { background-color: var(--success); }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>SOA Team Builder Pro</h1>
+        <div class="input-panel">
+            <textarea id="playerInput" placeholder="Dán danh sách tên cầu thủ vào đây... (Ví dụ: Manos!, edgar!, Athanas#)"></textarea>
+            <div class="btn-group">
+                <button class="btn-primary" onclick="processTeams()">🚀 Tự Động Chia Đội</button>
+                <button class="btn-secondary" onclick="copyToClipboard()">📋 Copy Đội Hình</button>
+            </div>
+        </div>
+        <div id="dashboard" class="dashboard">
+            <h2 style="margin:0; color: #fff;">BÁO CÁO TRẬN ĐẤU</h2>
+            <div class="dash-stats">
+                <div class="stat-box">Sĩ số: <span id="dashPlayers" style="color:#fff;">0</span></div>
+                <div class="stat-box">
+                    <span class="stat-orange" id="dashOrange">0</span> <span style="color:#555"> VS </span> <span class="stat-black" id="dashBlack">0</span>
+                </div>
+            </div>
+            <div class="stat-msg" id="dashMsg"></div>
+        </div>
+        <div id="results" class="results-panel"></div>
+    </div>
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        // Dữ liệu 30 người cào từ web gốc
+        const mockDatabase = [
+            {"username":"christosfox","stat":4}, {"username":"jordankourt","stat":6},
+            {"username":"elprofessor7","stat":6}, {"username":"Vmpafitis","stat":5},
+            {"username":"Nektariosalex","stat":4}, {"username":"Nikkip83","stat":5},
+            {"username":"Xr_Siris","stat":0}, {"username":"tasosomagas20","stat":5},
+            {"username":"edgar","stat":5}, {"username":"Chrisfalaris","stat":0},
+            {"username":"theo1391","stat":5}, {"username":"nmpikoud","stat":4},
+            {"username":"Finant","stat":3}, {"username":"taskosrixou","stat":5},
+            {"username":"spyroskaragian","stat":5}, {"username":"adomi","stat":4},
+            {"username":"alex.athan","stat":5}, {"username":"Nikos mparonis","stat":5},
+            {"username":"Manos","stat":7}, {"username":"pilotos10","stat":4},
+            {"username":"Tomastsik","stat":6}, {"username":"chauvu88","stat":0},
+            {"username":"ngrammenidis","stat":3}, {"username":"Dimitris xatzi","stat":6},
+            {"username":"Athanas","stat":6}, {"username":"thanosglaveris","stat":3},
+            {"username":"tasosvas1980","stat":8}, {"username":"MAKIS","stat":6},
+            {"username":"GEO4","stat":6}, {"username":"cgpap","stat":5}
+        ];
+
+        let finalTeamOrange = [];
+        let finalTeamBlack = [];
+
+        function processTeams() {
+            const rawInput = document.getElementById('playerInput').value;
+            const inputNames = rawInput.split(/[\n,]+/).map(n => n.trim()).filter(n => n !== "");
+
+            if (inputNames.length === 0) {
+                showToast("Vui lòng nhập ít nhất một tên cầu thủ!", false); return;
+            }
+
+            const selectedPlayers = [];
+            const notFound = [];
+
+            // BƯỚC 1: Xử lý Tên sạch và Ký hiệu nhóm (RegEx)
+            inputNames.forEach(rawName => {
+                // Tách chuỗi: Phần 1 là Tên (không chứa !#$^&*), Phần 2 là Ký hiệu (nếu có)
+                const match = rawName.match(/^([^!#$^&*]+)([!#$^&*]+)?$/);
+                
+                if (match) {
+                    const cleanName = match[1].trim().toLowerCase();
+                    const symbol = match[2] || null;
+
+                    const player = mockDatabase.find(p => p.username.toLowerCase() === cleanName);
+                    
+                    if (player) {
+                        // Gắn ký hiệu vào biến group_id
+                        selectedPlayers.push({ ...player, group_id: symbol, originalName: player.username });
+                    } else {
+                        notFound.push(rawName);
+                    }
+                } else {
+                    notFound.push(rawName);
+                }
+            });
+
+            if (notFound.length > 0) showToast(`Không tìm thấy ${notFound.length} cầu thủ: ${notFound.join(', ')}`, false);
+            if (selectedPlayers.length === 0) return;
+
+            // BƯỚC 2: Gom nhóm theo Ký hiệu (Symbol)
+            const clusters = {};
+            const freeAgents = [];
+
+            selectedPlayers.forEach(player => {
+                if (player.group_id) {
+                    if (!clusters[player.group_id]) clusters[player.group_id] = { players: [], totalStat: 0 };
+                    clusters[player.group_id].players.push(player);
+                    clusters[player.group_id].totalStat += player.stat;
+                } else {
+                    freeAgents.push({ players: [player], totalStat: player.stat });
+                }
+            });
+
+            const allEntities = [...Object.values(clusters), ...freeAgents];
+            allEntities.sort((a, b) => b.totalStat - a.totalStat);
+
+            // BƯỚC 3: Chia quân số đều nhau & Cân bằng STAT
+            const teamOrange = { players: [], totalStat: 0 };
+            const teamBlack = { players: [], totalStat: 0 };
+            
+            // Giới hạn số người tối đa mỗi đội
+            const maxPlayersPerTeam = Math.ceil(selectedPlayers.length / 2);
+
+            allEntities.forEach(entity => {
+                const sizeOrange = teamOrange.players.length;
+                const sizeBlack = teamBlack.players.length;
+                const entitySize = entity.players.length;
+
+                const canFitOrange = (sizeOrange + entitySize) <= maxPlayersPerTeam;
+                const canFitBlack = (sizeBlack + entitySize) <= maxPlayersPerTeam;
+
+                if (canFitOrange && !canFitBlack) {
+                    teamOrange.players.push(...entity.players);
+                    teamOrange.totalStat += entity.totalStat;
+                } else if (canFitBlack && !canFitOrange) {
+                    teamBlack.players.push(...entity.players);
+                    teamBlack.totalStat += entity.totalStat;
+                } else {
+                    if (teamOrange.totalStat <= teamBlack.totalStat) {
+                        teamOrange.players.push(...entity.players);
+                        teamOrange.totalStat += entity.totalStat;
+                    } else {
+                        teamBlack.players.push(...entity.players);
+                        teamBlack.totalStat += entity.totalStat;
+                    }
+                }
+            });
+
+            // Sắp xếp lại trong bảng cho đẹp (Điểm cao lên đầu)
+            teamOrange.players.sort((a, b) => b.stat - a.stat);
+            teamBlack.players.sort((a, b) => b.stat - a.stat);
+
+            finalTeamOrange = teamOrange;
+            finalTeamBlack = teamBlack;
+
+            updateDashboard(selectedPlayers.length, teamOrange.totalStat, teamBlack.totalStat);
+            renderTables(teamOrange, teamBlack);
+            showToast("Chia đội thành công! Đã áp dụng ký tự đặc biệt.", true);
+        }
+
+        // BƯỚC 4: Hiển thị giao diện
+        function updateDashboard(totalPlayers, statOrange, statBlack) {
+            document.getElementById('dashboard').classList.add('active');
+            document.getElementById('dashPlayers').innerText = totalPlayers;
+            document.getElementById('dashOrange').innerText = statOrange;
+            document.getElementById('dashBlack').innerText = statBlack;
+            const diff = Math.abs(statOrange - statBlack);
+            const msgEl = document.getElementById('dashMsg');
+            if (diff === 0) { msgEl.innerText = "⚖️ TRẬN ĐẤU HOÀN HẢO! Lực lượng cân bằng tuyệt đối."; msgEl.style.color = "var(--success)"; } 
+            else { msgEl.innerText = `⚠️ Chênh lệch: ${diff} điểm. Sĩ số đã được cân bằng.`; msgEl.style.color = "#f0ad4e"; }
+        }
+
+        function renderTables(teamOrange, teamBlack) {
+            const resultsPanel = document.getElementById('results');
+            resultsPanel.innerHTML = ''; 
+            resultsPanel.appendChild(buildTableHTML('TEAM ORANGE', 'header-orange', teamOrange));
+            resultsPanel.appendChild(buildTableHTML('TEAM BLACK', 'header-black', teamBlack));
+        }
+
+        function buildTableHTML(teamName, headerClass, teamData) {
+            const container = document.createElement('div');
+            container.className = 'table-container';
+            let dayHeaders = ''; let emptyDays = '';
+            for (let i = 1; i <= 20; i++) { dayHeaders += `<th class="col-day">${i}</th>`; emptyDays += `<td class="col-day"></td>`; }
+            let rows = '';
+            teamData.players.forEach((p, index) => {
+                // Hiển thị ký hiệu bên cạnh tên nếu có
+                let symbolBadge = p.group_id ? ` <span style="color:#ffcc00; font-weight:bold;">${p.group_id}</span>` : '';
+                rows += `<tr><td>${index + 1}</td><td class="col-name">${p.originalName}${symbolBadge}</td><td>0</td> <td></td>${emptyDays}<td class="col-stat">${p.stat}</td></tr>`;
+            });
+            container.innerHTML = `
+                <table>
+                    <thead>
+                        <tr><th colspan="25" class="${headerClass}">${teamName} - Players</th></tr>
+                        <tr><th width="30">No.</th> <th class="col-name">Player name</th><th width="50">Goals</th> <th width="50">Assists</th>${dayHeaders} <th class="col-stat">STAT</th></tr>
+                    </thead>
+                    <tbody>
+                        ${rows}
+                        <tr><td>${teamData.players.length + 1}</td><td class="col-name" style="color: #666;">own goal</td><td>0</td> <td></td> ${emptyDays} <td class="col-stat"></td></tr>
+                        <tr class="total-row"><td colspan="2" style="text-align: right; padding-right:15px">TOTAL STAT</td><td>0</td> <td></td> ${emptyDays}<td class="col-stat" style="color: #fff; font-size: 16px">${teamData.totalStat}</td></tr>
+                    </tbody>
+                </table>`;
+            return container;
+        }
+
+        function copyToClipboard() {
+            if (finalTeamOrange.players.length === 0) { showToast("Chưa có đội hình nào để copy!", false); return; }
+            let textToCopy = `🔥 KẾT QUẢ CHIA ĐỘI SOA 🔥\n\n🟠 TEAM ORANGE (Total: ${finalTeamOrange.totalStat})\n`;
+            finalTeamOrange.players.forEach((p, i) => { textToCopy += `${i+1}. ${p.originalName}${p.group_id ? p.group_id : ''} (${p.stat})\n`; });
+            textToCopy += `\n⚫ TEAM BLACK (Total: ${finalTeamBlack.totalStat})\n`;
+            finalTeamBlack.players.forEach((p, i) => { textToCopy += `${i+1}. ${p.originalName}${p.group_id ? p.group_id : ''} (${p.stat})\n`; });
+            navigator.clipboard.writeText(textToCopy).then(() => { showToast("Đã copy đội hình vào khay nhớ tạm!", true); });
+        }
+
+        function showToast(message, isSuccess) {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${isSuccess ? 'success' : ''}`;
+            toast.innerText = message;
+            container.appendChild(toast);
+            setTimeout(() => toast.classList.add('show'), 10);
+            setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 400); }, 3500);
+        }
+    </script>
+</body>
+</html>
